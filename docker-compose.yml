@@ -1,0 +1,104 @@
+services:
+  db:
+    image: mariadb:10.11
+    container_name: hr-nextcloud-db
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ChangeMeRootDb123!}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-nextcloud}
+      MYSQL_USER: ${MYSQL_USER:-nextcloud}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ChangeMeNextcloudDb123!}
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - nextcloud_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  nextcloud:
+    image: nextcloud:latest
+    container_name: hr-nextcloud
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-nextcloud}
+      MYSQL_USER: ${MYSQL_USER:-nextcloud}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ChangeMeNextcloudDb123!}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-admin}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-ChangeMeNextcloudAdmin123!}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NEXTCLOUD_TRUSTED_DOMAINS:-localhost 127.0.0.1 192.168.1.33 100.106.94.41 nusantara-logistik-srv}
+      FOLDER_1: ${FOLDER_1:-CV-Pelamar}
+      FOLDER_2: ${FOLDER_2:-Hasil-Wawancara}
+    volumes:
+      - nextcloud_html:/var/www/html
+      - hr_docs:/mnt/hr-docs
+      - ./docker/nextcloud/hr-setup.sh:/opt/hr-setup.sh:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p "/mnt/hr-docs/$${FOLDER_1:-CV-Pelamar}" "/mnt/hr-docs/$${FOLDER_2:-Hasil-Wawancara}"
+        chown -R 33:33 /mnt/hr-docs
+        chmod -R 2775 /mnt/hr-docs
+        if [ -f /opt/hr-setup.sh ]; then
+          cp /opt/hr-setup.sh /docker-entrypoint-hooks.d/post-installation/10-hr-docs.sh
+          chmod +x /docker-entrypoint-hooks.d/post-installation/10-hr-docs.sh
+          cp /opt/hr-setup.sh /docker-entrypoint-hooks.d/before-starting/10-hr-docs.sh
+          chmod +x /docker-entrypoint-hooks.d/before-starting/10-hr-docs.sh
+        fi
+        exec /entrypoint.sh apache2-foreground
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/status.php | grep -q '\"installed\":true' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
+  hr-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rekrutmen-hrd-portal
+    restart: unless-stopped
+    depends_on:
+      nextcloud:
+        condition: service_healthy
+    ports:
+      - "5003:5003"
+    group_add:
+      - "33"
+    environment:
+      PORT: ${PORT:-5003}
+      HR_PORT: ${HR_PORT:-5003}
+      HR_HOST: ${HR_HOST:-0.0.0.0}
+      NEXTCLOUD_URL: ${NEXTCLOUD_URL:-http://100.106.94.41:8080}
+      NEXTCLOUD_INTERNAL_URL: ${NEXTCLOUD_INTERNAL_URL:-http://nextcloud:80}
+      NEXTCLOUD_USER: ${NEXTCLOUD_USER:-}
+      NEXTCLOUD_PASS: ${NEXTCLOUD_PASS:-}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-admin}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-ChangeMeNextcloudAdmin123!}
+      FOLDER_1: ${FOLDER_1:-CV-Pelamar}
+      FOLDER_2: ${FOLDER_2:-Hasil-Wawancara}
+      DOCS_DIR: /app/shared-docs
+      DATA_DIR: /app/data-app
+      SESSION_SECRET: ${SESSION_SECRET:-ganti-dengan-teks-acak-minimal-32-karakter}
+      PORTAL_ADMIN_PASS: ${PORTAL_ADMIN_PASS}
+      PORTAL_USER_PASS: ${PORTAL_USER_PASS}
+    volumes:
+      - hr_data:/app/data-app
+      - hr_docs:/app/shared-docs
+
+volumes:
+  nextcloud_db:
+  nextcloud_html:
+  hr_data:
+  hr_docs:
