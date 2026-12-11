@@ -1,0 +1,23 @@
+{
+  "rak": [
+    {
+      "nama": "CV Pelamar",
+      "isi": "CV dan portofolio masuk",
+      "akses": "Tim HRD",
+      "folder": 0
+    },
+    {
+      "nama": "Hasil Wawancara",
+      "isi": "Form penilaian user",
+      "akses": "HRD & manajer",
+      "folder": 1
+    }
+  ],
+  "berita": [
+    [
+      "4 Des 2026",
+      "Lowongan admin gudang dibuka",
+      "Batas berkas 20 Desember."
+    ]
+  ]
+}
