@@ -38,3 +38,8 @@
 3. **PXE-E06 Boot Loop Pasca-Reboot VM:** BIOS VirtualBox melewati hard disk virtual setelah `sudo reboot`; diatasi dengan *cold boot* dan memprioritaskan Hard Disk pada urutan *boot*.
 4. **Tombol Berbagi External Storage Tersembunyi:** Folder `CV-Pelamar` dan `Hasil-Wawancara` tidak menampilkan opsi berbagi; diatasi dengan mengaktifkan `enable_sharing: true` via `occ files_external:option`.
 5. **Bypass Akses Folder pada Akun Manajer:** Pengaturan bawaan `Applicable Users = All` membuat folder `CV-Pelamar` muncul di semua akun; diatasi dengan membatasi mount khusus untuk `admin` via `occ files_external:applicable`.
+## Verifikasi Akhir Kelengkapan Pengumpulan
+
+* **Riwayat Git:** Terbagi menjadi 15 commit bermakna (5 commit per anggota) dengan format pesan konvensional.
+* **Isolasi & Keamanan:** UFW aktif (default deny incoming), layanan hanya dapat diakses melalui jaringan privat Tailscale.
+* **Ketahanan & Pemulihan:** Pengujian docker compose down/up, eboot VM, serta ackup.sh/estore.sh berjalan sukses tanpa kehilangan data.
